@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: client-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: resnet-client
+  template:
+    metadata:
+      labels:
+        app: resnet-client
+    spec:
+      containers:
+        - name: client-container
+          image: resnet-client:v1
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8501
+          env:
+            - name: DISPATCHER_URL
+              value: "http://dispatcher-service:5000/infer"
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend-service
+spec:
+  selector:
+    app: resnet-client
+  ports:
+    - port: 8501

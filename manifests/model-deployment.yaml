@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment 
+metadata:
+  name: model-deployment
+  labels:
+    app: model-server 
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: model-server 
+  template:
+    metadata:
+      labels:
+        app: model-server 
+    spec: 
+      containers:
+        - name: resnet-server
+          image: resnet-inference:v1
+          imagePullPolicy: Never
+          ports: 
+            - containerPort: 8001 
+          resources:
+            requests:
+              cpu: "1"
+              memory: "1Gi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-server-service
+spec:
+  selector:
+    app: model-server
+  ports:
+  - port: 8001
+    targetPort: 8001
