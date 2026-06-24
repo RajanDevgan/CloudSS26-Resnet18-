@@ -1,0 +1,65 @@
+---
+# ServiceAccount — gives the autoscaler pod permission to talk to Kubernetes API
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: autoscaler-sa
+  namespace: default
+
+---
+# ClusterRole — defines WHAT the autoscaler is allowed to do
+# It needs to read and update deployments
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: autoscaler-role
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "deployments/scale"]
+    verbs: ["get", "list", "patch", "update"]
+
+---
+# ClusterRoleBinding — connects the ServiceAccount to the ClusterRole
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: autoscaler-rolebinding
+subjects:
+  - kind: ServiceAccount
+    name: autoscaler-sa
+    namespace: default
+roleRef:
+  kind: ClusterRole
+  name: autoscaler-role
+  apiGroup: rbac.authorization.k8s.io
+
+---
+# Deployment — runs the autoscaler as a pod in the cluster
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: autoscaler-deployment
+  labels:
+    app: custom-autoscaler
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: custom-autoscaler
+  template:
+    metadata:
+      labels:
+        app: custom-autoscaler
+    spec:
+      serviceAccountName: autoscaler-sa
+      containers:
+        - name: autoscaler
+          image: resnet-autoscaler:v1
+          imagePullPolicy: Never
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "200m"
+              memory: "256Mi"
